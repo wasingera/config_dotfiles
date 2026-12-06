@@ -107,6 +107,7 @@ def choose():
     result = subprocess.run(
         [
             "rofi", "-dmenu", "-i", "-p", "Wallpaper", "-show-icons", "-format", "i",
+            "-no-custom",
             "-theme", THEME, "-selected-row", str(selected),
             "-mesg", f"Enter: light and dark mode · Shift+Enter: {mode} mode only",
             # a click on a thumbnail picks it; a click anywhere else closes the menu
@@ -124,7 +125,13 @@ def choose():
         modes = (mode,)
     else:
         return
-    set_wallpaper(entries[int(result.stdout)][0], modes)
+    try:
+        index = int(result.stdout)
+    except ValueError:
+        return
+    if not 0 <= index < len(entries):
+        return
+    set_wallpaper(entries[index][0], modes)
 
 
 def main(arguments):

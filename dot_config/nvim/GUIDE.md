@@ -224,7 +224,7 @@ has installed). `:LspInfo` shows which servers are attached.
 | Do this | Keys |
 |---------|------|
 | Documentation for the symbol | `K` (twice to enter the popup) |
-| Signature help | `<C-k>` (normal mode), `<C-s>` (insert mode) |
+| Signature help | `gK` (normal mode), `<C-s>` (insert mode) |
 | Go to definition | `gd` |
 | Go to declaration | `gD` |
 | Go to type definition | `go` |

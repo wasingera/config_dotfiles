@@ -3,7 +3,7 @@
 #
 # Determines whether it is currently day or night at the user's location and
 # switches the desktop to the light or dark colour scheme with `colorscheme`.
-# Then schedules a transient systemd timer to perform the *next* transition
+# Then schedules a systemd user timer to perform the *next* transition
 # (sunrise → light, sunset → dark) at the exact right time.
 #
 # Called by colorscheme-solar.service, which is activated by
@@ -103,9 +103,8 @@ load_solar_times() {
 }
 
 # ── Transition scheduling ─────────────────────────────────────────────────────
-# Schedules a transient systemd timer for the next solar event using
-# `systemd-run --on-calendar`, so the colorscheme switches at the exact minute.
-# Any previously scheduled transition is cancelled first.
+# Writes a persistent systemd user timer (`colorscheme-solar-transition.timer`)
+# for the next solar event, so the colorscheme switches at the exact minute.
 schedule_next_transition() {
     local now_ts="$1" sunrise_ts="$2" sunrise="$3" sunset_ts="$4" sunset="$5"
     local next_mode next_time_iso calendar_spec

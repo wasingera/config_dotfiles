@@ -1,10 +1,6 @@
 [Unit]
 Description=Set colorscheme based on time of day (solar)
 Documentation=man:systemd.service(5)
-# Soft network dependency: the script handles the offline/cached case itself,
-# so we only want the network to be *attempted*, not strictly required.
-Wants=network-online.target
-After=network-online.target
 
 [Service]
 Type=oneshot

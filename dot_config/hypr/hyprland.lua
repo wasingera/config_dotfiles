@@ -456,3 +456,8 @@ hl.window_rule({
     match      = { class = "^steam_app_489830$", title = "^Skyrim Special Edition$" },
     fullscreen = true,
 })
+
+-- While Sunshine streams, hypr/scripts/sunshine-display writes the stream's
+-- monitor layout and window rules here and reloads. Loading them from the config
+-- keeps them through any other reload (colorscheme reloads at sunrise and sunset).
+pcall(dofile, (os.getenv("XDG_RUNTIME_DIR") or "/tmp") .. "/sunshine-display.lua")

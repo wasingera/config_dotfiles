@@ -7,31 +7,15 @@
 #   stop   bring the desk monitor back and remove the virtual output
 #
 # Sunshine passes the client's mode in SUNSHINE_CLIENT_WIDTH/HEIGHT/FPS.
+#
+# The layout and rules go in a file that hyprland.lua loads when it exists, then
+# Hyprland reloads. Applying them only with `hyprctl eval` didn't last: any reload
+# (colorscheme reloads at sunrise and sunset) reset the monitors mid-stream.
 set -euo pipefail
 
 virtual=SUNSHINE
 desk=HDMI-A-1
-# Keep in step with hl.monitor() for the desk monitor in hyprland.lua.
-desk_mode=3840x2160@240
-desk_scale=1.5
-
-# While streaming, open every Steam game and Big Picture fullscreen: from the couch
-# there's no keyboard for Win+F. Off at the desk, where launchers and tools that share
-# a game's class (see the Skyrim rule in hyprland.lua) should stay tiled. The handles
-# are Lua globals, so stop can turn the rules off again; a config reload drops them.
-fullscreen_rules() {
-    hyprctl eval "
-        if sunshine_fullscreen_rules == nil then
-            sunshine_fullscreen_rules = {
-                hl.window_rule({ name = 'sunshine-fullscreen-games',
-                    match = { class = '^steam_app_[0-9]+\$' }, fullscreen = true }),
-                hl.window_rule({ name = 'sunshine-fullscreen-bigpicture',
-                    match = { class = '^steam\$', title = '^Steam Big Picture Mode\$' }, fullscreen = true }),
-            }
-        end
-        for _, rule in ipairs(sunshine_fullscreen_rules) do rule:set_enabled($1) end
-    " >/dev/null
-}
+state=${XDG_RUNTIME_DIR:-/tmp}/sunshine-display.lua
 
 has_output() {
     hyprctl monitors all -j | jq -e --arg n "$1" 'any(.[]; .name == $n)' >/dev/null
@@ -46,15 +30,28 @@ start)
     scale=1
     (( width >= 3840 )) && scale=1.5
 
+    cat >"$state" <<EOF
+-- Written by sunshine-display for the current stream; removed when it ends.
+hl.monitor({ output = "$virtual", mode = "${width}x${height}@${fps}", position = "auto", scale = $scale })
+hl.monitor({ output = "$desk", disabled = true })
+
+-- Open every Steam game and Big Picture fullscreen: from the couch there's no
+-- keyboard for Win+F. Only while streaming: at the desk, launchers and tools that
+-- share a game's class (see the Skyrim rule) should stay tiled.
+hl.window_rule({ name = "sunshine-fullscreen-games",
+    match = { class = "^steam_app_[0-9]+\$" }, fullscreen = true })
+hl.window_rule({ name = "sunshine-fullscreen-bigpicture",
+    match = { class = "^steam\$", title = "^Steam Big Picture Mode\$" }, fullscreen = true })
+-- A workspace has one fullscreen window: when a game closes, hand fullscreen back
+-- to Big Picture instead of leaving it tiled.
+hl.config({ misc = { exit_window_retains_fullscreen = true } })
+EOF
     has_output "$virtual" || hyprctl output create headless "$virtual" >/dev/null
-    hyprctl eval "hl.monitor({ output = \"$virtual\", mode = \"${width}x${height}@${fps}\", position = \"auto\", scale = $scale })" >/dev/null
-    hyprctl eval "hl.monitor({ output = \"$desk\", disabled = true })" >/dev/null
-    fullscreen_rules true
+    hyprctl reload >/dev/null
     ;;
 stop)
-    fullscreen_rules false
-    # disabled = false is needed: the rule set by start sticks until it's overridden.
-    hyprctl eval "hl.monitor({ output = \"$desk\", mode = \"$desk_mode\", position = \"auto\", scale = $desk_scale, disabled = false })" >/dev/null
+    rm -f "$state"
+    hyprctl reload >/dev/null
     if has_output "$virtual"; then
         hyprctl output remove "$virtual" >/dev/null
     fi

@@ -8,8 +8,8 @@ labels=(Shutdown Restart Lock Suspend Logout)
 icons=($'\U000F0425' $'\U000F0709' $'\U000F033E' $'\U000F0904' $'\U000F0343')
 
 i=$(for j in "${!labels[@]}"; do icon_row "${icons[j]}" "${labels[j]}"; done |
-    rofi_menu powerbutton -markup-rows -format i)
-[[ -z $i ]] && exit 0
+    rofi_menu powerbutton -markup-rows -format i -no-custom)
+[[ $i =~ ^[0-9]+$ ]] || exit 0
 
 case ${labels[i]} in
     Shutdown) systemctl poweroff ;;

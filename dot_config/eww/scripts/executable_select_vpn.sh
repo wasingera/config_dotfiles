@@ -29,8 +29,8 @@ for i in "${!names[@]}"; do
 done
 [[ -n $active ]] && rows+=("$(icon_row "$disconnect_icon" Disconnect)")
 
-i=$(printf '%s\n' "${rows[@]}" | rofi_menu select_vpn -markup-rows -format i "${args[@]}")
-[[ -z $i ]] && exit 0
+i=$(printf '%s\n' "${rows[@]}" | rofi_menu select_vpn -markup-rows -format i -no-custom "${args[@]}")
+[[ $i =~ ^[0-9]+$ ]] || exit 0
 chosen=${names[i]}
 
 [[ $chosen == "$active" ]] && exit 0

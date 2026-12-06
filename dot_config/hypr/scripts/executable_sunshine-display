@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# Swap the desk monitor for a virtual one sized to the Moonlight client while streaming.
+#
+# Sunshine runs this as its global prep command:
+#   start  create a headless output at the client's resolution and fps, then turn off
+#          the desk monitor so windows and workspaces move to the virtual one
+#   stop   bring the desk monitor back and remove the virtual output
+#
+# Sunshine passes the client's mode in SUNSHINE_CLIENT_WIDTH/HEIGHT/FPS.
+set -euo pipefail
+
+virtual=SUNSHINE
+desk=HDMI-A-1
+# Keep in step with hl.monitor() for the desk monitor in hyprland.lua.
+desk_mode=3840x2160@240
+desk_scale=1.5
+
+has_output() {
+    hyprctl monitors all -j | jq -e --arg n "$1" 'any(.[]; .name == $n)' >/dev/null
+}
+
+case "${1:-}" in
+start)
+    width=${SUNSHINE_CLIENT_WIDTH:-3840}
+    height=${SUNSHINE_CLIENT_HEIGHT:-2160}
+    fps=${SUNSHINE_CLIENT_FPS:-60}
+    # 1.5 matches the desk monitor at 4K; smaller clients get 1 so text isn't tiny.
+    scale=1
+    (( width >= 3840 )) && scale=1.5
+
+    has_output "$virtual" || hyprctl output create headless "$virtual" >/dev/null
+    hyprctl eval "hl.monitor({ output = \"$virtual\", mode = \"${width}x${height}@${fps}\", position = \"auto\", scale = $scale })" >/dev/null
+    hyprctl eval "hl.monitor({ output = \"$desk\", disabled = true })" >/dev/null
+    ;;
+stop)
+    # disabled = false is needed: the rule set by start sticks until it's overridden.
+    hyprctl eval "hl.monitor({ output = \"$desk\", mode = \"$desk_mode\", position = \"auto\", scale = $desk_scale, disabled = false })" >/dev/null
+    if has_output "$virtual"; then
+        hyprctl output remove "$virtual" >/dev/null
+    fi
+    ;;
+*)
+    echo "usage: ${0##*/} start|stop" >&2
+    exit 2
+    ;;
+esac

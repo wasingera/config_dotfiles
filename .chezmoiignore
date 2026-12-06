@@ -20,6 +20,7 @@ CLAUDE.md
 .config/satty
 .config/yazi
 .config/chromium-flags.conf
+.config/sunshine
 .local/share/applications
 .config/colorscheme
 .local/bin/colorscheme

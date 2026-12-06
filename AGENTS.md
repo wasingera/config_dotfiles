@@ -56,7 +56,7 @@ What each machine gets:
 
 - **Every machine:** zsh (`ZDOTDIR=~/.config/zsh` via `dot_zshenv`), nvim, tmux, clangd.
 - **Desktop only:** `hypr`, `eww`, `rofi` (+ `~/.local/share/rofi`), `dunst`, `kitty`,
-  `gtk-3.0`, `gtk-4.0`, `satty`, `zathura`, `chromium-flags.conf`, `zsh/.zprofile` (starts Hyprland on tty1),
+  `gtk-3.0`, `gtk-4.0`, `satty`, `zathura`, `sunshine`, `chromium-flags.conf`, `zsh/.zprofile` (starts Hyprland on tty1),
   and the light/dark switching: `~/.config/colorscheme/`, `~/.local/bin/colorscheme`,
   `~/.local/bin/colorscheme-accents`, `~/.local/bin/colorscheme-solar`,
   `~/.local/bin/colorscheme-nightlight`, `~/.local/bin/wallpaper` and `~/.config/systemd/`.

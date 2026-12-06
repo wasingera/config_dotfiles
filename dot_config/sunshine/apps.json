@@ -1,0 +1,18 @@
+{
+  "env": {
+    "PATH": "$(PATH):$(HOME)/.local/bin"
+  },
+  "apps": [
+    {
+      "name": "Desktop",
+      "image-path": "desktop.png"
+    },
+    {
+      "name": "Crimson Desert",
+      "detached": [
+        "steam steam://rungameid/3321460"
+      ],
+      "image-path": "steam.png"
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+# Sunshine streams to Moonlight on the living-room Apple TV.
+#
+# Capture through Hyprland (wlr screencopy), not KMS: while streaming, the picture is a
+# headless output that hypr/scripts/sunshine-display creates at the client's resolution
+# and fps, and KMS capture only sees real connectors. It's the only active output then,
+# so output_name is left at the default.
+capture = wlr
+encoder = nvenc
+
+global_prep_cmd = [{"do":"{{ .chezmoi.homeDir }}/.config/hypr/scripts/sunshine-display start","undo":"{{ .chezmoi.homeDir }}/.config/hypr/scripts/sunshine-display stop"}]

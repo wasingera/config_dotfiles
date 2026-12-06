@@ -8,11 +8,24 @@
       "image-path": "desktop.png"
     },
     {
+      "name": "Steam Big Picture",
+      "detached": [
+        "setsid steam steam://open/bigpicture"
+      ],
+      "prep-cmd": [
+        {
+          "do": "",
+          "undo": "setsid steam steam://close/bigpicture"
+        }
+      ],
+      "image-path": "steam.png"
+    },
+    {
       "name": "Crimson Desert",
       "detached": [
         "steam steam://rungameid/3321460"
       ],
-      "image-path": "steam.png"
+      "image-path": "/home/alex/.config/sunshine/covers/crimson-desert.png"
     }
   ]
 }

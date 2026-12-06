@@ -15,7 +15,7 @@
       "prep-cmd": [
         {
           "do": "",
-          "undo": "setsid steam steam://close/bigpicture"
+          "undo": "sh -c \"pgrep -x steam >/dev/null && timeout 10 steam steam://close/bigpicture; true\""
         }
       ],
       "image-path": "steam.png"

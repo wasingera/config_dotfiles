@@ -52,7 +52,9 @@ fi
 for file in "$staging"/*; do
     mv -f "$file" "$state/current/${file##*/}"
 done
-printf '%s\n' "$mode" >"$state/mode"
+# renamed into place too: nvim watches it and would read a truncated file as dark
+printf '%s\n' "$mode" >"$staging/mode"
+mv -f "$staging/mode" "$state/mode"
 
 # Reload what's running; anything that isn't is skipped quietly.
 if eww ping >/dev/null 2>&1; then eww reload >/dev/null 2>&1 || true; fi

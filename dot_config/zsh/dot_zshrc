@@ -119,8 +119,11 @@ export PATH="$HOME/.local/bin:$PATH"
 export BUN_INSTALL="$HOME/.bun"
 export PATH="$BUN_INSTALL/bin:$PATH"
 
-## llama.cpp: where -hf downloads models (only on machines that keep them) ##
-[[ -d $HOME/models ]] && export LLAMA_CACHE="$HOME/models"
+## Model downloads: llama.cpp's -hf and Hugging Face Hub (only on machines that keep them) ##
+if [[ -d $HOME/models ]]; then
+    export LLAMA_CACHE="$HOME/models"
+    export HF_HUB_CACHE="$HOME/models"
+fi
 
 ## NVM Setup ##
 export NVM_DIR="$HOME/.nvm"

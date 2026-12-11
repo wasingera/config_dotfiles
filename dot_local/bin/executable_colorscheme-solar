@@ -134,6 +134,7 @@ Description=colorscheme-solar: trigger ${next_mode} mode transition
 
 [Timer]
 OnCalendar=${calendar_spec}
+Persistent=true
 Unit=colorscheme-solar.service
 
 [Install]

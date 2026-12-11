@@ -1,8 +1,15 @@
 # Catppuccin palette (https://catppuccin.com/palette), used by the colour
 # templates in .chezmoitemplates/colors/. Pick the flavours in colorscheme.toml.
+#
+# Each [palettes.<flavour>] is one palette. Its colour names are the ones every
+# template uses, so another family (in its own file here) gives its colours
+# these names: base/mantle/crust the backgrounds, surface0-2 and overlay0-2 the
+# greys in between, subtext0-1 and text the text, and the 14 accents. Besides
+# the colours: name, and gtk_theme, the GTK3 theme to use with it.
 
-[catppuccin.latte]
+[palettes.latte]
 name      = "latte"
+gtk_theme = "catppuccin-latte-blue-standard+default"
 rosewater = "#dc8a78"
 flamingo  = "#dd7878"
 pink      = "#ea76cb"
@@ -30,8 +37,9 @@ base      = "#eff1f5"
 mantle    = "#e6e9ef"
 crust     = "#dce0e8"
 
-[catppuccin.frappe]
+[palettes.frappe]
 name      = "frappe"
+gtk_theme = "catppuccin-frappe-blue-standard+default"
 rosewater = "#f2d5cf"
 flamingo  = "#eebebe"
 pink      = "#f4b8e4"
@@ -59,8 +67,9 @@ base      = "#303446"
 mantle    = "#292c3c"
 crust     = "#232634"
 
-[catppuccin.macchiato]
+[palettes.macchiato]
 name      = "macchiato"
+gtk_theme = "catppuccin-macchiato-blue-standard+default"
 rosewater = "#f4dbd6"
 flamingo  = "#f0c6c6"
 pink      = "#f5bde6"
@@ -88,8 +97,9 @@ base      = "#24273a"
 mantle    = "#1e2030"
 crust     = "#181926"
 
-[catppuccin.mocha]
+[palettes.mocha]
 name      = "mocha"
+gtk_theme = "catppuccin-mocha-blue-standard+default"
 rosewater = "#f5e0dc"
 flamingo  = "#f2cdcd"
 pink      = "#f5c2e7"

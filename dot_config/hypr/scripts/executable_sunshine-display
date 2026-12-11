@@ -25,6 +25,10 @@ set -euo pipefail
 virtual=SUNSHINE
 desk=HDMI-A-1
 unlock_clients=(alex-apple-tv)
+# Display scale per client: what suits a screen depends on its size and distance, not
+# only its resolution (a 4K TV across the room, a 3K laptop on the lap). 2 on the Mac
+# gives the layout macOS uses by default, drawn sharp. Others go by resolution below.
+declare -A client_scales=([alex-apple-tv]=1.5 [alex-m5-pro]=2)
 state=${XDG_RUNTIME_DIR:-/tmp}/sunshine-display.lua
 
 hyprlock_running() {
@@ -66,9 +70,16 @@ start)
     width=${SUNSHINE_CLIENT_WIDTH:-3840}
     height=${SUNSHINE_CLIENT_HEIGHT:-2160}
     fps=${SUNSHINE_CLIENT_FPS:-60}
-    # 1.5 matches the desk monitor at 4K; smaller clients get 1 so text isn't tiny.
-    scale=1
-    (( width >= 3840 )) && scale=1.5
+    scale=
+    # (an empty key is an error in an associative array)
+    if [[ -n ${SUNSHINE_CLIENT_NAME:-} ]]; then
+        scale=${client_scales[$SUNSHINE_CLIENT_NAME]:-}
+    fi
+    if [[ -z $scale ]]; then
+        # Unknown clients: 1.5 at 4K, as on the desk monitor; 1 below
+        scale=1
+        (( width >= 3840 )) && scale=1.5
+    fi
 
     cat >"$state" <<EOF
 -- Written by sunshine-display for the current stream; removed when it ends.

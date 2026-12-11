@@ -1,15 +1,24 @@
 #!/usr/bin/env python3
 """Pick the colour scheme's accent pair to match the wallpaper.
 
-    colorscheme-accents DIR [WALLPAPER]       amend the scheme in DIR for WALLPAPER
+    colorscheme-accents DIR [WALLPAPER]       fill in the scheme in DIR for WALLPAPER
+    colorscheme-accents --default DIR         fill it in with the default accents
     colorscheme-accents --print WALLPAPER...  show what each mode would pick; change nothing
 
 colorscheme copies a light/dark mode's colour files (rendered by chezmoi from
 .chezmoitemplates/colors/) into a staging directory DIR and runs this before moving them
-into ~/.local/state/colorscheme/current/. The files come with a default accent pair, blue
-and mauve; this replaces it with the Catppuccin accents closest to the wallpaper's main
-colours, and points the files at the wallpaper. WALLPAPER defaults to the one in
-DIR/hyprpaper.conf.
+into ~/.local/state/colorscheme/current/. The templates leave the accents and the wallpaper
+as tokens, which this fills in with the accents closest to the wallpaper's main colours:
+
+    <<accent>>       the accent as #rrggbb; also accent2, accent_fg (text on the accent:
+                     crust or text) and date_colour (hyprlock's date)
+    <<accent:name>>  its name in the palette, e.g. peach, for formats with variables
+    <<accent:bare>>  rrggbb, without the #
+    <<wallpaper>>    the wallpaper's path
+
+So a new tool needs nothing here. The one exception is the GTK3 theme in gtk3.ini, a name
+with the accent in it, which changes only if that variant is installed. WALLPAPER defaults
+to the mode's in palette.json.
 
 The wallpaper's main colours are the peaks of a hue histogram (OKLCH) weighted by chroma,
 so grey and washed-out areas count for little. $accent matches the strongest peak and
@@ -25,8 +34,6 @@ import os
 import re
 import sys
 from pathlib import Path
-
-from PIL import Image
 
 HOME = Path.home()
 CONFIG = Path(os.environ.get("XDG_CONFIG_HOME", HOME / ".config"))
@@ -46,7 +53,6 @@ MIN_CHROMA = 0.01  # a wallpaper with less mean chroma than this is grey
 SEPARATION = 60  # degrees between the two hues
 SECOND = 0.15  # the least weight of the second hue's peak, relative to the first's
 CHROMA_WEIGHT = 300  # degrees of hue that a difference of 1 in chroma counts for in a match
-NOTE = "picked to match the wallpaper by ~/.local/bin/colorscheme-accents"
 
 
 def rgb(hex_colour):
@@ -89,6 +95,8 @@ def distance(a, b):
 def main_colours(path):
     """The wallpaper's one or two main colours as (chroma, hue), strongest first; none
     if it's grey."""
+    from PIL import Image  # only here, so --default works without it
+
     image = Image.open(path)
     image.draft("RGB", (256, 256))  # JPEGs decode at a fraction of their size
     image = image.convert("RGB")
@@ -171,13 +179,20 @@ def foreground(palette, accent):
     return max(("crust", "text"), key=lambda name: contrast(rgb(palette[name]), rgb(palette[accent])))
 
 
-def append(text, *lines):
-    return text.rstrip("\n") + "\n" + "\n".join(lines) + "\n"
+TOKEN = re.compile(r"<<(\w+)(?::(name|bare))?>>")
 
 
-def replace(text, pattern, line):
-    """Replace the line that matches pattern; its first group is kept in front."""
-    return re.sub(pattern, lambda match: match[1] + line, text, count=1, flags=re.M)
+def fill(text, values, palette):
+    """Fill in the tokens in text: the colour named by values[token] as hex, or its name or
+    bare hex; the wallpaper as its path."""
+
+    def token(match):
+        value = values[match[1]]
+        if match[1] == "wallpaper" or match[2] == "name":
+            return str(value)
+        return palette[value][1:] if match[2] == "bare" else palette[value]
+
+    return TOKEN.sub(token, text)
 
 
 def gtk3_theme(text, accent):
@@ -188,86 +203,33 @@ def gtk3_theme(text, accent):
     theme = f"catppuccin-{match[1]}-{accent}-{match[2]}"
     if not any((directory / theme).is_dir() for directory in THEMES):
         return text
-    return replace(text, r"^(gtk-theme-name=).*$", theme)
+    return re.sub(r"^gtk-theme-name=.*$", lambda _: f"gtk-theme-name={theme}", text, count=1, flags=re.M)
 
 
-def amend(directory, wallpaper):
+def amend(directory, wallpaper, default=False):
     palette = json.loads((directory / "palette.json").read_text())
+    if wallpaper is not None and not wallpaper.is_file():
+        print(f"colorscheme-accents: no wallpaper at {wallpaper}", file=sys.stderr)
     if wallpaper is None or not wallpaper.is_file():
-        if wallpaper is not None:
-            print(f"colorscheme-accents: no wallpaper at {wallpaper}", file=sys.stderr)
-        configured = re.search(r"^\s*path = (.+)$", (directory / "hyprpaper.conf").read_text(), re.M)
-        wallpaper = Path(configured[1])
-    accent, accent2 = pick(palette, main_colours(wallpaper)) if wallpaper.is_file() else DEFAULT
-    fg = foreground(palette, accent)
-
-    edits = {
-        "eww.scss": lambda text: append(text, f"// {NOTE}", f"$accent: ${accent};", f"$accent2: ${accent2};"),
-        "rofi.rasi": lambda text: append(
-            text, f"/* {NOTE} */", "* {", f"    accent: @{accent};", f"    accent2: @{accent2};", "}"
-        ),
-        "hypr.lua": lambda text: replace(
-            replace(text, r'^(\s*accent = ).*$', f'"{palette[accent][1:]}",'),
-            r'^(\s*accent2 = ).*$',
-            f'"{palette[accent2][1:]}",',
-        ),
-        "kitty.conf": lambda text: append(
-            text,
-            f"# {NOTE}",
-            f"active_tab_background {palette[accent]}",
-            f"active_tab_foreground {palette[fg]}",
-            f"active_border_color   {palette[accent]}",
-        ),
-        "tmux.conf": lambda text: append(
-            text,
-            f"# {NOTE}",
-            f'set -g @accent "{palette[accent]}"',
-            f'set -g @accent2 "{palette[accent2]}"',
-            f'set -g @accent_fg "{palette[fg]}"',
-            f'set -g mode-style "bg={palette[accent]},fg={palette[fg]}"',
-            f'set -g popup-border-style "fg={palette[accent]}"',
-            f'set -g display-panes-active-colour "{palette[accent]}"',
-            f'setw -g clock-mode-colour "{palette[accent]}"',
-        ),
-        "gtk4.css": lambda text: append(
-            text,
-            f"/* {NOTE} */",
-            ":root {",
-            f"  --accent-bg-color: {palette[accent]};",
-            f"  --accent-fg-color: {palette[fg]};",
-            f"  --accent-color: {palette[accent]};",
-            "}",
-            f"@define-color accent_bg_color {palette[accent]};",
-            f"@define-color accent_fg_color {palette[fg]};",
-            f"@define-color accent_color {palette[accent]};",
-        ),
-        "zathurarc": lambda text: append(
-            text,
-            f"# {NOTE}",
-            f'set completion-highlight-bg "{palette[accent]}"',
-            f'set completion-highlight-fg "{palette[fg]}"',
-            f'set index-active-bg "{palette[accent]}"',
-            f'set index-active-fg "{palette[fg]}"',
-            f'set highlight-active-color "{palette[accent]}80"',
-        ),
-        "gtk3.ini": lambda text: gtk3_theme(text, accent),
-        "hyprlock.conf": lambda text: append(
-            text,
-            f"# {NOTE}",
-            f"$wallpaper = {wallpaper}",
-            f"$accent = ${accent}",
-            f"$date_colour = ${date_colour(palette, accent2)}",
-        ),
-        "hyprpaper.conf": lambda text: replace(text, r"^(\s*path = ).*$", str(wallpaper)),
+        wallpaper = Path(palette["wallpaper"])
+    accent, accent2 = DEFAULT
+    if not default and wallpaper.is_file():
+        accent, accent2 = pick(palette, main_colours(wallpaper))
+    values = {
+        "accent": accent,
+        "accent2": accent2,
+        "accent_fg": foreground(palette, accent),
+        "date_colour": date_colour(palette, accent2),
+        "wallpaper": wallpaper,
     }
     # work everything out before writing anything
-    amended = {
-        name: edit((directory / name).read_text())
-        for name, edit in edits.items()
-        if (directory / name).is_file()
-    }
-    for name, text in amended.items():
-        (directory / name).write_text(text)
+    amended = {}
+    for path in directory.iterdir():
+        if path.is_file():
+            text = fill(path.read_text(), values, palette)
+            amended[path] = gtk3_theme(text, accent) if path.name == "gtk3.ini" else text
+    for path, text in amended.items():
+        path.write_text(text)
 
 
 def show(wallpapers):
@@ -286,14 +248,16 @@ def show(wallpapers):
 def main(arguments):
     if arguments and arguments[0] == "--print" and len(arguments) > 1:
         show(arguments[1:])
+    elif len(arguments) == 2 and arguments[0] == "--default":
+        amend(Path(arguments[1]), None, default=True)
     elif 1 <= len(arguments) <= 2 and not arguments[0].startswith("-"):
         amend(Path(arguments[0]), Path(arguments[1]) if len(arguments) == 2 else None)
     else:
-        sys.exit("usage: colorscheme-accents DIR [WALLPAPER] | --print WALLPAPER...")
+        sys.exit("usage: colorscheme-accents DIR [WALLPAPER] | --default DIR | --print WALLPAPER...")
 
 
 if __name__ == "__main__":
     try:
         main(sys.argv[1:])
-    except (OSError, ValueError, KeyError) as error:
+    except (ImportError, OSError, ValueError, KeyError) as error:
         sys.exit(f"colorscheme-accents: {error}")

@@ -1,8 +1,8 @@
 {{- $light := eq .mode "light" -}}
 {{- $colors := dict
-    "accent-bg-color" .blue
-    "accent-fg-color" .crust
-    "accent-color" .blue
+    "accent-bg-color" "<<accent>>"
+    "accent-fg-color" "<<accent_fg>>"
+    "accent-color" "<<accent>>"
     "destructive-bg-color" .red
     "destructive-fg-color" .crust
     "destructive-color" .red

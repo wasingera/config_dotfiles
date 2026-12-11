@@ -5,7 +5,8 @@ return {
 {{- range $name, $hex := . }}{{ if hasPrefix "#" $hex }}
     {{ $name }} = "{{ trimPrefix "#" $hex }}",
 {{- end }}{{ end }}
-    -- the accent pair: accent for highlights, accent2 beside it
-    accent = "{{ trimPrefix "#" .blue }}",
-    accent2 = "{{ trimPrefix "#" .mauve }}",
+    -- the accent pair: accent for highlights, accent2 beside it, picked to match the
+    -- wallpaper (<<...>> are filled in by ~/.local/bin/colorscheme-accents)
+    accent = "<<accent:bare>>",
+    accent2 = "<<accent2:bare>>",
 }

@@ -186,5 +186,5 @@ def main():
 if __name__ == "__main__":
     try:
         main()
-    except (OSError, KeyError, ValueError, subprocess.CalledProcessError) as error:
+    except (OSError, KeyError, ValueError, RuntimeError, subprocess.CalledProcessError) as error:
         sys.exit(f"hyprlock_card: {error}")

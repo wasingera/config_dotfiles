@@ -30,7 +30,7 @@ if (( ${#players[@]} > 1 )); then
 fi
 
 i=$(for j in "${!labels[@]}"; do icon_row "${icons[j]}" "${labels[j]}"; done |
-    rofi_menu media -markup-rows -format i -selected-row 1)
+    rofi_menu media -markup-rows -format i -no-custom -selected-row 1)
 case $i in
     0) playerctl previous ;;
     1) playerctl play-pause ;;

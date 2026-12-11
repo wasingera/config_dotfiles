@@ -85,7 +85,7 @@ On top of the "every machine" list:
 | Screenshots | `grim slurp wl-clipboard satty` | Print, Shift+Print, Ctrl+Print |
 | Apps | `kitty yazi imv zathura zathura-pdf-mupdf chromium` | terminal, file manager (Win+E) and its image viewer, the PDF viewer vimtex opens, the browser (`chromium-flags.conf`, the Apple Music app) |
 | Colours | `python-pillow papirus-icon-theme`, AUR `catppuccin-gtk-theme-mocha catppuccin-gtk-theme-latte` | `colorscheme-accents`, the wallpaper picker and the lock screen's card; icons; GTK3 apps and file dialogs |
-| Fonts | `ttc-iosevka ttf-iosevka-nerd` | "Iosevka Term" (kitty), "Iosevka Term Extended" (bar, menus), "Iosevka Nerd Font" (icons) |
+| Fonts | `ttc-iosevka ttf-iosevka-nerd ttf-firacode-nerd` | "Iosevka Term" (kitty), "Iosevka Term Extended" (bar, menus), "Iosevka Nerd Font" and "FiraCode Nerd Font Propo" (icons) |
 | Hardware-specific | `nvidia-utils` (NVIDIA only), `brightnessctl` (laptops) | the GPU widget (`nvidia-smi`); the brightness keys |
 
 eww comes from its source checkout in `~/eww` rather than a package. It needs

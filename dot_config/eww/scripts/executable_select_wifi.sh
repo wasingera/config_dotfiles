@@ -128,8 +128,8 @@ footer=()
 footer+=("$rescan_row" "$off_row")
 
 i=$({ for s in "${ssids[@]}"; do row "$s"; done; printf '%s\n' "${footer[@]}"; } |
-    rofi_menu select_wifi -markup-rows -format i "${args[@]}")
-[[ -z $i ]] && exit 0
+    rofi_menu select_wifi -markup-rows -format i -no-custom "${args[@]}")
+[[ $i =~ ^[0-9]+$ ]] || exit 0
 
 if (( i < ${#ssids[@]} )); then
     [[ ${ssids[i]} == "$active_ssid" ]] && exit 0

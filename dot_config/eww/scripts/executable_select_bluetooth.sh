@@ -218,12 +218,12 @@ fi
 lines=$(( ${#rows[@]} + ${#footer[@]} ))
 [[ -n $BT_SCAN_PID ]] && (( lines += 6 ))
 found=$(mktemp)
-i=$(rofi_menu_streamed select_bluetooth "$lines" -markup-rows -format i "${args[@]}" \
+i=$(rofi_menu_streamed select_bluetooth "$lines" -markup-rows -format i -no-custom "${args[@]}" \
         < <(printf '%s\n' "${rows[@]}" "${footer[@]}"
             if [[ -n $BT_SCAN_PID ]]; then found_rows "$found"; fi)
     kill $! 2>/dev/null)
 stop_scan
-[[ -z $i ]] && exit 0
+[[ $i =~ ^[0-9]+$ ]] || exit 0
 
 if (( i < ${#devices[@]} )); then
     IFS=$'\t' read -r path state _ name _ <<<"${devices[i]}"

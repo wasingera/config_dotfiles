@@ -1,4 +1,4 @@
-{{- $light := eq .name "latte" -}}
+{{- $light := eq .mode "light" -}}
 {{- $colors := dict
     "accent-bg-color" .blue
     "accent-fg-color" .crust

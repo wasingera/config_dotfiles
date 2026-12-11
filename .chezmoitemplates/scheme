@@ -1,0 +1,14 @@
+{{- /*
+One tool's colours for one light/dark mode. Every stub in dot_config/colorscheme/{dark,light}/
+is the same line, {{ includeTemplate "scheme" . }}: the mode is the stub's directory and the
+tool's template, in colors/, has the stub's name. The template's "." is that mode's palette:
+the colours as "#rrggbb" (so a template can tell them from the rest with hasPrefix "#"), plus
+  .name       the flavour, e.g. "mocha"
+  .mode       "dark" or "light"
+  .wallpaper  the mode's default wallpaper, an absolute path
+*/ -}}
+{{- $mode := base (dir .chezmoi.targetFile) -}}
+{{- $file := base .chezmoi.targetFile -}}
+{{- $wallpaper := joinPath .chezmoi.homeDir (index .colorscheme.wallpaper $mode) -}}
+{{- $palette := index .catppuccin (index .colorscheme $mode) -}}
+{{- includeTemplate (printf "colors/%s" $file) (merge (dict "mode" $mode "wallpaper" $wallpaper) $palette) -}}

@@ -219,6 +219,10 @@ Shell traps:
     which eww samples itself.
 
   Follow this pattern for new widgets; avoid `defpoll` with external commands.
+- A bar widget's outermost box has the class `pill` besides its own (`:class "pill clock"`).
+  `.pill` in `eww.scss` gives it the background, font, padding and the 5px gap on its left; the
+  widget's own rule sets its colour and what differs (the first pill in a group has
+  `margin-left: 0px`).
 - `pactl subscribe` must be filtered to `sink`/`server` events. `pamixer` and `pactl` calls create
   `client` events, so reacting to those loops forever.
 - Never run `nmcli dev wifi` without `--rescan no`: it triggers an ~8s scan.
@@ -297,14 +301,20 @@ use palette names from the active scheme.
 
 How it fits together:
 
-1. **Palette:** `.chezmoidata/catppuccin.toml` holds all four flavours. `.chezmoidata/colorscheme.toml`
-   picks `dark` and `light`, and each mode's default wallpaper (desktop and lock screen, relative
-   to `$HOME`; the images aren't tracked). Change a flavour there, nowhere else.
+1. **Palette:** `.chezmoidata/catppuccin.toml` holds all four flavours as `[palettes.<flavour>]`.
+   `.chezmoidata/colorscheme.toml` picks `dark` and `light`, and each mode's default wallpaper
+   (desktop and lock screen, relative to `$HOME`; the images aren't tracked). Change a flavour
+   there, nowhere else. Catppuccin's 26 colour names are the names every palette uses, so another
+   family goes in its own file in `.chezmoidata/` with its colours under those names, plus `name`
+   and `gtk_theme` (the GTK3 theme to use with it).
 2. **Templates:** `.chezmoitemplates/colors/<file>` renders one tool's colours. Its `.` is one
-   flavour's map (`.base`, `.blue`, ..., plus `.name`, e.g. `"latte"`).
-3. **Per-mode files:** one-line stubs in `dot_config/colorscheme/{dark,light}/` render each
-   template into `~/.config/colorscheme/<mode>/`, e.g.
-   `{{ template "colors/eww.scss" (index .catppuccin .colorscheme.dark) }}`.
+   mode's palette: the colours as `"#rrggbb"` (`.base`, `.blue`, ...; pick them out with
+   `hasPrefix "#"`), plus `.name` (e.g. `"latte"`), `.gtk_theme`, `.mode` (`"dark"` or `"light"`)
+   and `.wallpaper`. Test `.mode` for light or dark, not the flavour's name.
+3. **Per-mode files:** stubs in `dot_config/colorscheme/{dark,light}/` render each template into
+   `~/.config/colorscheme/<mode>/`. Every stub is the same line, `{{ includeTemplate "scheme" . }}`:
+   `.chezmoitemplates/scheme` takes the mode from the stub's directory and the template from its
+   name, and builds the `.` above.
 4. **Active scheme:** `colorscheme dark|light|toggle` (`dot_local/bin/executable_colorscheme`)
    copies a mode's files into `~/.local/state/colorscheme/current/` (untracked state), via a
    staging directory where `colorscheme-accents` picks the accents (below). Then it writes
@@ -332,31 +342,33 @@ How it fits together:
 
 **To add a tool:**
 
-1. Write `.chezmoitemplates/colors/<file>`.
-2. Add a stub to both `dot_config/colorscheme/dark/` and `.../light/`.
+1. Write `.chezmoitemplates/colors/<file>`, with accent tokens (below) where the accents go.
+2. Copy any stub to `dot_config/colorscheme/dark/<file>.tmpl` and `.../light/<file>.tmpl`.
 3. Point the tool at `~/.local/state/colorscheme/current/<file>`, with a `symlink_` entry if the
    tool can only include relative paths.
 4. If the tool doesn't re-read the file by itself, add its reload command to `colorscheme`.
 
-A template that needs a per-mode value besides colours gets it merged into the palette by its
-stub, e.g. hyprlock's `(merge (dict "wallpaper" ...) (index .catppuccin .colorscheme.dark))`. A
-template whose `.` is only a path (hyprpaper) is passed that directly.
-
 **Accents follow the wallpaper.** The scheme's main colours are an accent pair: `accent` for
 highlights (the workspaces pill, the launcher, GTK's accent, kitty's active tab, tmux's session
 pill and active pane header, the lock screen's greeting) and `accent2` beside it (the second colour of the window border's
-gradient, the lock screen's date). The templates set them to blue and mauve. `dot_local/bin/executable_colorscheme-accents`
-then replaces them in the staged files with the Catppuccin accents nearest the wallpaper's main
-hues, and points the files at the wallpaper:
+gradient, the lock screen's date). The templates leave them as tokens, and
+`dot_local/bin/executable_colorscheme-accents` fills those in, in every staged file, with the
+accents nearest the wallpaper's main hues:
 
-- Formats with variables get palette names appended (`$accent: $peach;`, `accent: @peach;`,
-  `$accent = $peach`). kitty, tmux, zathura and GTK4 get hex appended, which wins over the earlier lines.
-  `hypr.lua`, `gtk3.ini` and `hyprpaper.conf` have a line rewritten.
+- `<<accent>>` is the colour as `#rrggbb`, `<<accent:name>>` its palette name (for formats with
+  variables: `$accent: $<<accent:name>>;`) and `<<accent:bare>>` hex without `#`. Besides
+  `accent` there are `accent2`, `accent_fg` (text on the accent: crust or text, whichever stands
+  out more) and `date_colour`; `<<wallpaper>>` is the wallpaper's path. So a new tool needs no
+  change to the script. The one special case is `gtk3.ini`'s theme name, which gets the accent
+  in it only if that variant is installed.
+- The files in `~/.config/colorscheme/<mode>/` therefore aren't valid configs on their own; only
+  `current/` is.
 - The rules are in its docstring: never red (it means an error), at least 3:1 on `base` (which
   leaves Latte only mauve, maroon, blue, green and teal), and blue/mauve for a grey wallpaper.
 - `colorscheme-accents --print ~/Pictures/wallpapers/*` shows what it would pick for each mode.
-- If it fails, `colorscheme` keeps the defaults. Use `$accent`/`@accent`/`c.accent` for anything
-  that should match the wallpaper; a tool without variables needs a line in `colorscheme-accents`.
+- If the pick fails, `colorscheme` fills in the defaults, blue and mauve
+  (`colorscheme-accents --default DIR`); if even that fails, it stops without switching. Use
+  `$accent`/`@accent`/`c.accent` for anything that should match the wallpaper.
 
 **Changing the wallpaper** doesn't touch the repo. `wallpaper FILE` (`dot_local/bin/executable_wallpaper`)
 writes the path to `~/.local/state/colorscheme/wallpaper/dark` and `.../light` (`--mode MODE` for
@@ -385,7 +397,9 @@ Details:
 - Don't force GTK4's built-in file chooser (`GDK_DEBUG=no-portals`): it fails here with "folder
   contents could not be displayed".
 
-The bar font is "Iosevka Term Extended"; icons come from "Iosevka Nerd Font".
+The bar font is "Iosevka Term Extended". The pills' icons come from "FiraCode Nerd Font Propo",
+and the workspace dots and the popups' glyphs from "Iosevka Nerd Font" (`$bar-font`,
+`$icon-font` and `$glyph-font` in `eww.scss`).
 
 ### Shell (`dot_config/zsh/`)
 

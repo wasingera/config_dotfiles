@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+# Swap the desk monitor for a virtual one sized to the Moonlight client while streaming.
+#
+# Sunshine runs this as its global prep command:
+#   start  create a headless output at the client's resolution and fps, then turn off
+#          the desk monitor so windows and workspaces move to the virtual one
+#   stop   bring the desk monitor back and remove the virtual output
+#
+# Sunshine passes the client's mode in SUNSHINE_CLIENT_WIDTH/HEIGHT/FPS.
+#
+# The layout and rules go in a file that hyprland.lua loads when it exists, then
+# Hyprland reloads. Applying them only with `hyprctl eval` didn't last: any reload
+# (colorscheme reloads at sunrise and sunset) reset the monitors mid-stream.
+set -euo pipefail
+
+virtual=SUNSHINE
+desk=HDMI-A-1
+state=${XDG_RUNTIME_DIR:-/tmp}/sunshine-display.lua
+
+has_output() {
+    hyprctl monitors all -j | jq -e --arg n "$1" 'any(.[]; .name == $n)' >/dev/null
+}
+
+case "${1:-}" in
+start)
+    width=${SUNSHINE_CLIENT_WIDTH:-3840}
+    height=${SUNSHINE_CLIENT_HEIGHT:-2160}
+    fps=${SUNSHINE_CLIENT_FPS:-60}
+    # 1.5 matches the desk monitor at 4K; smaller clients get 1 so text isn't tiny.
+    scale=1
+    (( width >= 3840 )) && scale=1.5
+
+    cat >"$state" <<EOF
+-- Written by sunshine-display for the current stream; removed when it ends.
+hl.monitor({ output = "$virtual", mode = "${width}x${height}@${fps}", position = "auto", scale = $scale })
+hl.monitor({ output = "$desk", disabled = true })
+
+-- Open every Steam game and Big Picture fullscreen: from the couch there's no
+-- keyboard for Win+F. Only while streaming: at the desk, launchers and tools that
+-- share a game's class (see the Skyrim rule) should stay tiled.
+hl.window_rule({ name = "sunshine-fullscreen-games",
+    match = { class = "^steam_app_[0-9]+\$" }, fullscreen = true })
+hl.window_rule({ name = "sunshine-fullscreen-bigpicture",
+    match = { class = "^steam\$", title = "^Steam Big Picture Mode\$" }, fullscreen = true })
+-- A workspace has one fullscreen window: when a game closes, hand fullscreen back
+-- to Big Picture instead of leaving it tiled.
+hl.config({ misc = { exit_window_retains_fullscreen = true } })
+EOF
+    has_output "$virtual" || hyprctl output create headless "$virtual" >/dev/null
+    hyprctl reload >/dev/null
+    ;;
+stop)
+    rm -f "$state"
+    hyprctl reload >/dev/null
+    if has_output "$virtual"; then
+        hyprctl output remove "$virtual" >/dev/null
+    fi
+    ;;
+*)
+    echo "usage: ${0##*/} start|stop" >&2
+    exit 2
+    ;;
+esac

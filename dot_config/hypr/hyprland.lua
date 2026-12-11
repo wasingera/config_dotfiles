@@ -363,11 +363,13 @@ hl.bind("XF86AudioPause", hl.dsp.exec_cmd("playerctl play-pause"), { locked = tr
 hl.bind("XF86AudioPlay",  hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })
 hl.bind("XF86AudioPrev",  hl.dsp.exec_cmd("playerctl previous"),   { locked = true })
 
--- Screenshots (requires grim, slurp, wl-clipboard)
+-- Screenshots (requires grim, slurp, wl-clipboard). Saved ones go to
+-- ~/Pictures/screenshots, made first: grim and satty fail silently without it
+local shots = "mkdir -p ~/Pictures/screenshots && "
 hl.bind("Print",         hl.dsp.exec_cmd('grim -g "$(slurp)" - | wl-copy'))                     -- region -> clipboard
-hl.bind("SHIFT + Print", hl.dsp.exec_cmd('grim ~/Pictures/screenshots/$(date +%F_%H-%M-%S).png'))          -- full screen -> file
+hl.bind("SHIFT + Print", hl.dsp.exec_cmd(shots .. 'grim ~/Pictures/screenshots/$(date +%F_%H-%M-%S).png'))  -- full screen -> file
 -- region -> satty to annotate; Enter copies + saves + closes, Esc closes
-hl.bind("CTRL + Print",  hl.dsp.exec_cmd('grim -g "$(slurp)" - | satty --filename - --output-filename ~/Pictures/screenshots/%F_%H-%M-%S.png --copy-command wl-copy --actions-on-enter save-to-clipboard,save-to-file,exit --actions-on-escape exit'))
+hl.bind("CTRL + Print",  hl.dsp.exec_cmd(shots .. 'grim -g "$(slurp)" - | satty --filename - --output-filename ~/Pictures/screenshots/%F_%H-%M-%S.png --copy-command wl-copy --actions-on-enter save-to-clipboard,save-to-file,exit --actions-on-escape exit'))
 
 
 --------------------------------

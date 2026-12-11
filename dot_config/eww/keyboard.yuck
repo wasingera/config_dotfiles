@@ -4,7 +4,7 @@
 
 (defwidget keyboard []
     (box
-        :class "keyboard"
+        :class "pill keyboard"
         (button
             :onclick "hyprctl switchxkblayout all next"
             {keyboard_layout})

@@ -35,7 +35,7 @@
 
 (defwidget volume []
     (box
-        :class "volume ${volume.muted ? 'muted' : ''}"
+        :class "pill volume ${volume.muted ? 'muted' : ''}"
         :space-evenly false
         :valign "center"
         :halign "center"

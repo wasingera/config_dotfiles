@@ -2,7 +2,7 @@
   (box
     :orientation "h"
     :halign "center"
-    :class "clock"
+    :class "pill clock"
 
     {formattime(EWW_TIME, "%a %b %d | %H:%M")})
 )

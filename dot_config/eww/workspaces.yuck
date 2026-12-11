@@ -3,7 +3,7 @@
 
 (defwidget workspaces_w []
     (box
-        :class "workspaces special-${workspace_string.special}"
+        :class "pill workspaces special-${workspace_string.special}"
         :space-evenly false
         :spacing 10
 

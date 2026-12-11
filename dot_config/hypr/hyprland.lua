@@ -276,6 +276,13 @@ hl.config({
     },
 })
 
+-- Sunshine's virtual keyboard gets keys already mapped by the client: the Mac swaps
+-- Caps Lock and Escape itself, so swapping them again here made both Caps Lock
+hl.device({
+    name       = "libvirtualhid-keyboard",
+    kb_options = "grp:win_space_toggle",
+})
+
 hl.gesture({
     fingers = 3,
     direction = "horizontal",

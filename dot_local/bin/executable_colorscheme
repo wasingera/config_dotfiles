@@ -41,6 +41,9 @@ fi
 # rename each file over the current one, so a tool that is watching never
 # reads a half-written file.
 mkdir -p "$state/current"
+# one switch at a time: the solar timer and the wallpaper command can run together
+exec 9>"$state/.lock"
+flock 9
 staging=$(mktemp -d "$state/.staging.XXXXXX")
 trap 'rm -rf "$staging"' EXIT
 cp "$modes/$mode"/* "$staging"

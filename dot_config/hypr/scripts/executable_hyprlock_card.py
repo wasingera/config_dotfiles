@@ -12,7 +12,7 @@ $card_contrast : 1. A light card over a dark wallpaper needs much more than a da
 The card's geometry ($card_x, $card_y, $card_w, $card_h), blur radius ($card_blur) and
 those settings are read from ~/.config/hypr/hyprlock.conf; the palette and wallpaper
 from the current colour scheme's hyprlock.conf; the screen size from Hyprland (one
-monitor assumed). colorscheme runs this whenever it switches mode or wallpaper, which
+monitor assumed), or before Hyprland is up, from the kernel. colorscheme runs this whenever it switches mode or wallpaper, which
 change the card's colours.
 """
 
@@ -124,8 +124,26 @@ def tint_opacity(backdrop, tint, text, minimum, target):
 
 
 def screen_size():
-    monitors = json.loads(subprocess.check_output(["hyprctl", "monitors", "-j"]))
-    return monitors[0]["width"], monitors[0]["height"]
+    try:
+        monitors = json.loads(
+            subprocess.check_output(["hyprctl", "monitors", "-j"], stderr=subprocess.DEVNULL)
+        )
+        return monitors[0]["width"], monitors[0]["height"]
+    except (OSError, subprocess.CalledProcessError, ValueError, IndexError):
+        pass
+    # At boot colorscheme-solar runs as the session starts, before Hyprland: without
+    # this the card kept the last mode's colours on the first lock screen. The
+    # connected monitor's preferred mode (listed first) is the one hyprland.lua sets.
+    for connector in sorted(Path("/sys/class/drm").glob("card*-*")):
+        try:
+            if (connector / "status").read_text().strip() != "connected":
+                continue
+            mode = (connector / "modes").read_text().split()[0]
+        except (OSError, IndexError):
+            continue
+        width, height = mode.split("x")
+        return int(width), int(height)
+    raise RuntimeError("no screen size from Hyprland or /sys/class/drm")
 
 
 def main():

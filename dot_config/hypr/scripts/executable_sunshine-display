@@ -2,9 +2,18 @@
 # Swap the desk monitor for a virtual one sized to the Moonlight client while streaming.
 #
 # Sunshine runs this as its global prep command:
-#   start  create a headless output at the client's resolution and fps, then turn off
-#          the desk monitor so windows and workspaces move to the virtual one
-#   stop   bring the desk monitor back and remove the virtual output
+#   start  unlock the session for the Apple TV, create a headless output at the client's resolution and
+#          fps, then turn off the desk monitor so windows and workspaces move to the
+#          virtual one
+#   stop   bring the desk monitor back, remove the virtual output and lock again
+#
+# Unlocking: the couch has only a controller, so there's no typing the password into
+# hyprlock. Starting a stream needs a Moonlight client paired with Sunshine's PIN, so
+# for the clients in unlock_clients that stands in for the login. Sunshine passes the
+# name given at pairing (its web UI) as SUNSHINE_CLIENT_NAME. Clients with a keyboard
+# (the Mac) type the password instead. SIGUSR1 is hyprlock's only unlock from outside (no
+# logind support); it interrupts the PAM prompt, which pam_faillock may count as a
+# failed login, so it's sent only when hyprlock is actually running.
 #
 # Sunshine passes the client's mode in SUNSHINE_CLIENT_WIDTH/HEIGHT/FPS.
 #
@@ -15,7 +24,37 @@ set -euo pipefail
 
 virtual=SUNSHINE
 desk=HDMI-A-1
+unlock_clients=(alex-apple-tv)
 state=${XDG_RUNTIME_DIR:-/tmp}/sunshine-display.lua
+
+hyprlock_running() {
+    pgrep -x -u "$UID" hyprlock >/dev/null
+}
+
+may_unlock() {
+    local client
+    for client in "${unlock_clients[@]}"; do
+        [[ ${SUNSHINE_CLIENT_NAME:-} == "$client" ]] && return 0
+    done
+    return 1
+}
+
+unlock() {
+    may_unlock || return 0
+    hyprlock_running || return 0
+    pkill -USR1 -x -u "$UID" hyprlock
+    # Wait for it to let go, so the new output isn't added under the lock
+    for _ in {1..20}; do
+        hyprlock_running || return 0
+        sleep 0.1
+    done
+    echo "sunshine-display: hyprlock didn't exit" >&2
+}
+
+# Through Hyprland, not as our child: Sunshine may end the prep command's processes
+lock() {
+    hyprlock_running || hyprctl dispatch 'hl.dsp.exec_cmd("hyprlock")' >/dev/null
+}
 
 has_output() {
     hyprctl monitors all -j | jq -e --arg n "$1" 'any(.[]; .name == $n)' >/dev/null
@@ -23,6 +62,7 @@ has_output() {
 
 case "${1:-}" in
 start)
+    unlock
     width=${SUNSHINE_CLIENT_WIDTH:-3840}
     height=${SUNSHINE_CLIENT_HEIGHT:-2160}
     fps=${SUNSHINE_CLIENT_FPS:-60}
@@ -55,6 +95,7 @@ stop)
     if has_output "$virtual"; then
         hyprctl output remove "$virtual" >/dev/null
     fi
+    lock
     ;;
 *)
     echo "usage: ${0##*/} start|stop" >&2

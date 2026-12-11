@@ -146,6 +146,11 @@ UNIT
     echo "colorscheme-solar: scheduled '${next_mode}' mode at $(date -d "${next_time_iso}" +%H:%M)"
 }
 
+# The same local clock time as an ISO-8601 UTC time, but today
+on_today() {
+    date -u -d "@$(date -d "${TODAY} $(date -d "$1" +%H:%M:%S)" +%s)" +"%Y-%m-%dT%H:%M:%S+00:00"
+}
+
 # ── Main ──────────────────────────────────────────────────────────────────────
 usage() {
     echo "Usage: colorscheme-solar [--sunrise HH:MM] [--sunset HH:MM]"
@@ -167,8 +172,10 @@ main() {
     done
 
     solar=$(load_solar_times)
-    sunrise=$(echo "${solar}" | jq -r '.results.sunrise')  # ISO 8601 UTC
-    sunset=$(echo "${solar}"  | jq -r '.results.sunset')   # ISO 8601 UTC
+    # ISO 8601 UTC, moved onto today: when the API is down, the cached times are
+    # yesterday's, which would put "now" after sunset all day
+    sunrise=$(on_today "$(echo "${solar}" | jq -r '.results.sunrise')")
+    sunset=$(on_today "$(echo "${solar}"  | jq -r '.results.sunset')")
 
     if [[ -n "${override_sunrise}" ]]; then
         sunrise=$(date -u -d "@$(date -d "${TODAY} ${override_sunrise}" +%s)" +"%Y-%m-%dT%H:%M:%S+00:00")

@@ -2,6 +2,33 @@
 // see ~/.local/bin/colorscheme
 @import "colors";
 
+// The bar's text: the size of the rofi menus' text. Set here rather than taken
+// from GTK's default font, so em widths below come out in whole pixels: every
+// character of this monospace font is 0.6em, 9px.
+$bar-font: "Iosevka Term Extended";
+// Icons in the pills. The Propo variant: the plain Nerd Fonts give every icon a
+// one-cell advance and let it draw past that on the right, so it sat off-centre
+// in the box; Propo advances are the glyph's real width.
+$icon-font: "FiraCode Nerd Font Propo";
+// Glyphs in the popups and the workspace dots
+$glyph-font: "Iosevka Nerd Font";
+
+@mixin bar-text {
+  font-family: $bar-font;
+  font-size: 15px;
+  font-weight: bold;
+}
+
+// The history and mixer popups, framed like the rofi menus (rofi/dropdown.rasi)
+@mixin popup-card($colour) {
+  @include bar-text;
+  background: $base;
+  color: $text;
+  border: 2px solid $colour;
+  border-radius: 3px;
+  padding: 6px 0px;
+}
+
 * {
   all: unset;
 }
@@ -19,38 +46,37 @@
   padding-right: 5px;
 }
 
-.clock, .weather, .metrics, .workspaces, .volume, .powerbar, .keyboard, .wifi, .vpn,
-.bluetooth, .notifications, .media {
+// Every bar button is a pill: give its outermost box the class "pill" besides its
+// own, which then sets only what differs. The gap between pills is a margin on
+// the left (bar_anchor.py relies on that); the first in a group has none.
+.pill {
+  @include bar-text;
   background: $base;
-  // The size of the rofi menus' text. Set here rather than taken from GTK's
-  // default font, so em widths below come out in whole pixels: every
-  // character of this monospace font is 0.6em, 9px.
-  font-family: "Iosevka Term Extended";
-  font-size: 15px;
-  font-weight: bold;
   color: $text;
   border-radius: 5px;
-  padding: 5px;
+  padding: 5px 10px;
+  margin-left: 5px;
 }
 
 .clock {
   color: $maroon;
-  padding-left: 10px;
-  padding-right: 10px;
+  margin-left: 0px;
 }
 
 .weather {
   color: $peach;
-  padding-left: 10px;
-  padding-right: 10px;
-  margin-left: 5px;
 }
 
-// Propo and regular weight, like .net-icon
-.weather-icon {
-  font-family: "FiraCode Nerd Font Propo";
+// An icon in a pill. Enlarged, as the glyphs are drawn about x-height. Regular
+// weight: synthetic bold blurs them.
+.weather-icon, .media-icon, .net-icon {
+  font-family: $icon-font;
   font-size: 18px;
   font-weight: normal;
+}
+
+// beside the pill's text
+.weather-icon, .media-icon {
   margin-right: 8px;
 }
 
@@ -63,11 +89,9 @@
 // The weather's tooltip. "* { all: unset; }" strips GTK's own look, so it's
 // framed here like the popups (.notif-card)
 tooltip {
+  @include bar-text;
   background: $base;
   color: $text;
-  font-family: "Iosevka Term Extended";
-  font-size: 15px;
-  font-weight: bold;
   border: 2px solid $peach;
   border-radius: 3px;
 }
@@ -82,9 +106,6 @@ tooltip > box {
   // Fits two digits everywhere ("CPU 99% 99° | MEM 99% | GPU 99% 99°", 35
   // characters of 0.6em), so the pill keeps its width as readings change
   min-width: 21em;
-  padding-left: 10px;
-  padding-right: 10px;
-  margin-left: 5px;
 }
 
 .workspaces {
@@ -96,6 +117,7 @@ tooltip > box {
   // keeps the box at 32px.
   padding: 6px 10px 5px;
   min-height: 21px;
+  margin-left: 0px;
 }
 
 // Circle glyphs in Iosevka Nerd Font: 857 units wide with zero side bearings,
@@ -104,7 +126,7 @@ tooltip > box {
 // whole number of pixels: 16.336px -> 857 * 0.016336 = 14px.
 // Regular weight: synthetic bold would widen the glyph and break that.
 .ws-icon {
-  font-family: "Iosevka Nerd Font";
+  font-family: $glyph-font;
   font-weight: normal;
   font-size: 16.336px;
 }
@@ -118,28 +140,21 @@ tooltip > box {
   box-shadow: inset 0 0 0 2px $accent;
 }
 
-.volume {
-  padding: 5px 10px;
-  margin-left: 5px;
-}
-
-// background base slider
-.volume_slider trough {
+// The sliders: the volume pill's and the mixer's, a thin trough filled in mauve
+.volume_slider trough, .mixer-slider trough {
   background-color: $overlay0;
-
   border-radius: 10px;
-
   min-height: 4px;
-  min-width: 100px;
-
-  margin-left: 10px;
 }
 
-// slider filler color
-.volume_slider trough highlight {
+.volume_slider trough highlight, .mixer-slider trough highlight {
   background-color: $mauve;
-  color: $crust;
   border-radius: 10px;
+}
+
+.volume_slider trough {
+  min-width: 100px;
+  margin-left: 10px;
 }
 
 // muted: grey out the filled part
@@ -156,14 +171,13 @@ tooltip > box {
 .keyboard {
   color: $yellow;
   min-width: 2.5em;
-  // after the media pill (hidden while nothing plays)
-  margin-left: 5px;
+  padding: 5px;
 }
 
+// the first in its group; the keyboard's margin keeps them apart
 .media {
   color: $pink;
-  padding-left: 10px;
-  padding-right: 10px;
+  margin-left: 0px;
 }
 
 // greyed out, like the muted volume
@@ -171,16 +185,8 @@ tooltip > box {
   color: $overlay1;
 }
 
-// Propo and regular weight, like .net-icon
-.media-icon {
-  font-family: "FiraCode Nerd Font Propo";
-  font-size: 18px;
-  font-weight: normal;
-  margin-right: 8px;
-}
-
 .powerbar {
-  margin-left: 5px;
+  padding: 5px;
 }
 
 // A square: the pill spans the bar's 38px, and the icon is 16px wide, so
@@ -191,36 +197,17 @@ tooltip > box {
   padding-right: 6px;
 }
 
+// Wi-Fi, VPN and Bluetooth show only an icon (.net-icon)
 .wifi {
   color: $red;
-  padding-left: 10px;
-  padding-right: 10px;
-  margin-left: 5px;
-}
-
-// Wi-Fi, VPN and Bluetooth show only a Nerd Font icon.
-// Propo variant: the plain Nerd Fonts give every icon a one-cell advance and
-// let it draw past that on the right, so it sat off-centre in the box; Propo
-// advances are the glyph's real width. Enlarged, as the glyphs are drawn
-// about x-height. Regular weight: synthetic bold blurs them.
-.net-icon {
-  font-family: "FiraCode Nerd Font Propo";
-  font-size: 18px;
-  font-weight: normal;
 }
 
 .vpn {
   color: $yellow;
-  padding-right: 10px;
-  padding-left: 10px;
-  margin-left: 5px;
 }
 
 .bluetooth {
   color: $blue;
-  padding-left: 10px;
-  padding-right: 10px;
-  margin-left: 5px;
 }
 
 // Off is greyed out; connected to a device stands out from merely on.
@@ -256,9 +243,6 @@ tooltip > box {
 
 .notifications {
   color: $sky;
-  padding-left: 10px;
-  padding-right: 10px;
-  margin-left: 5px;
 }
 
 // Notifications came in since the history was last opened
@@ -270,20 +254,13 @@ tooltip > box {
   margin-left: 5px;
 }
 
-// The history popup, framed like the rofi menus (rofi/dropdown.rasi)
+// The history popup
 .backdrop {
   background: transparent;
 }
 
 .notif-card {
-  background: $base;
-  color: $text;
-  font-family: "Iosevka Term Extended";
-  font-size: 15px;
-  font-weight: bold;
-  border: 2px solid $sky;
-  border-radius: 3px;
-  padding: 6px 0px;
+  @include popup-card($sky);
 }
 
 .notif-header {
@@ -309,13 +286,14 @@ tooltip > box {
   color: $red;
 }
 
-.notif-divider {
+// both popups' line under the header, and their text when there's nothing to show
+.notif-divider, .mixer-divider {
   min-height: 1px;
   background: $surface0;
   margin: 4px 10px 6px 10px;
 }
 
-.notif-empty {
+.notif-empty, .mixer-empty {
   color: $subtext0;
   padding: 5px 15px;
 }
@@ -353,7 +331,7 @@ tooltip > box {
   min-width: 24px;
   margin: 2px 12px 0px 0px;
   color: $overlay1;
-  font-family: "Iosevka Nerd Font";
+  font-family: $glyph-font;
   font-size: 20px;
   font-weight: normal;
 }
@@ -398,31 +376,13 @@ tooltip > box {
 
 // The volume mixer popup (volume.yuck), framed like the history popup
 .mixer-card {
-  background: $base;
-  color: $text;
-  font-family: "Iosevka Term Extended";
-  font-size: 15px;
-  font-weight: bold;
-  border: 2px solid $mauve;
-  border-radius: 3px;
-  padding: 6px 0px;
+  @include popup-card($mauve);
   // 30 characters of the output names (0.6em each), plus the glyph and padding
   min-width: 330px;
 }
 
 .mixer-header {
   color: $mauve;
-  padding: 5px 15px;
-}
-
-.mixer-divider {
-  min-height: 1px;
-  background: $surface0;
-  margin: 4px 10px 6px 10px;
-}
-
-.mixer-empty {
-  color: $subtext0;
   padding: 5px 15px;
 }
 
@@ -443,7 +403,7 @@ tooltip > box {
 
 // Nerd Font glyphs: an output's port, the mute button, an app without an icon
 .mixer-glyph, .mixer-mute, .mixer-icon {
-  font-family: "Iosevka Nerd Font";
+  font-family: $glyph-font;
   font-size: 20px;
   font-weight: normal;
 }
@@ -470,15 +430,7 @@ tooltip > box {
 }
 
 .mixer-slider trough {
-  background-color: $overlay0;
-  border-radius: 10px;
-  min-height: 4px;
   margin-top: 6px;
-}
-
-.mixer-slider trough highlight {
-  background-color: $mauve;
-  border-radius: 10px;
 }
 
 .mixer-app.muted .mixer-slider trough highlight {

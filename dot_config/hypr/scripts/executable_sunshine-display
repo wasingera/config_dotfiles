@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Swap the desk monitor for a virtual one sized to the Moonlight client while streaming.
+# Swap the desk monitors for a virtual one sized to the Moonlight client while streaming.
 #
 # Sunshine runs this as its global prep command:
 #   start  unlock the session for the Apple TV, create a headless output at the client's resolution and
-#          fps, then turn off the desk monitor so windows and workspaces move to the
-#          virtual one
-#   stop   bring the desk monitor back, remove the virtual output and lock again
+#          fps, then turn off every other output so windows and workspaces move to
+#          the virtual one
+#   stop   bring the desk monitors back, remove the virtual output and lock again
 #
 # Unlocking: the couch has only a controller, so there's no typing the password into
 # hyprlock. Starting a stream needs a Moonlight client paired with Sunshine's PIN, so
@@ -23,7 +23,6 @@
 set -euo pipefail
 
 virtual=SUNSHINE
-desk=HDMI-A-1
 unlock_clients=(alex-apple-tv)
 # Display scale per client: what suits a screen depends on its size and distance, not
 # only its resolution (a 4K TV across the room, a 3K laptop on the lap). 2 on the Mac
@@ -81,10 +80,14 @@ start)
         (( width >= 3840 )) && scale=1.5
     fi
 
+    # Every other output, so a new or second monitor needs no change here
+    disable=$(hyprctl monitors all -j | jq -r --arg v "$virtual" \
+        '.[] | select(.name != $v) | "hl.monitor({ output = \"\(.name)\", disabled = true })"')
+
     cat >"$state" <<EOF
 -- Written by sunshine-display for the current stream; removed when it ends.
 hl.monitor({ output = "$virtual", mode = "${width}x${height}@${fps}", position = "auto", scale = $scale })
-hl.monitor({ output = "$desk", disabled = true })
+$disable
 
 -- Open every Steam game and Big Picture fullscreen: from the couch there's no
 -- keyboard for Win+F. Only while streaming: at the desk, launchers and tools that

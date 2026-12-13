@@ -5,7 +5,7 @@
 
 (defwidget weather_widget []
     (box
-        :class "weather"
+        :class "pill weather"
         :space-evenly false
         :tooltip {weather.tooltip}
 

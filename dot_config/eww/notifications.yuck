@@ -7,7 +7,7 @@
 ;; Peach while some came in since the history was last opened.
 (defwidget notifications_widget []
     (box
-        :class "notifications"
+        :class "pill notifications"
         (button
             :onclick "./scripts/notification_history.sh &"
             (box

@@ -36,23 +36,31 @@ if [[ ! -d $modes/$mode ]]; then
 fi
 
 # Build the scheme in a staging directory: the mode's files, with the accents
-# picked to match its wallpaper (or blue and mauve if that fails). That's the
-# one set with the wallpaper command, else the default chezmoi rendered. Then
-# rename each file over the current one, so a tool that is watching never
-# reads a half-written file.
+# (left as tokens by the templates) picked to match its wallpaper, or blue and
+# mauve if that fails. That's the wallpaper set with the wallpaper command,
+# else the default chezmoi rendered. Then rename each file over the current
+# one, so a tool that is watching never reads a half-written file.
 mkdir -p "$state/current"
+# one switch at a time: the solar timer and the wallpaper command can run together
+exec 9>"$state/.lock"
+flock 9
 staging=$(mktemp -d "$state/.staging.XXXXXX")
 trap 'rm -rf "$staging"' EXIT
 cp "$modes/$mode"/* "$staging"
 chosen=$(cat "$state/wallpaper/$mode" 2>/dev/null || true)
 if ! colorscheme-accents "$staging" ${chosen:+"$chosen"}; then
-    echo "colorscheme: keeping the default accents" >&2
+    echo "colorscheme: using the default accents" >&2
     cp "$modes/$mode"/* "$staging"
+    # without even these the files would keep their tokens: stop (set -e)
+    # rather than install them
+    colorscheme-accents --default "$staging"
 fi
 for file in "$staging"/*; do
     mv -f "$file" "$state/current/${file##*/}"
 done
-printf '%s\n' "$mode" >"$state/mode"
+# renamed into place too: nvim watches it and would read a truncated file as dark
+printf '%s\n' "$mode" >"$staging/mode"
+mv -f "$staging/mode" "$state/mode"
 
 # Reload what's running; anything that isn't is skipped quietly.
 if eww ping >/dev/null 2>&1; then eww reload >/dev/null 2>&1 || true; fi

@@ -113,6 +113,9 @@ if (( $+commands[tmux] )); then
 fi
 
 ## Path Variables ##
+# Keep each entry once: .zprofile adds ~/.local/bin too, and tmux panes
+# inherit an already-extended PATH
+typeset -U PATH path
 export PATH="$HOME/.local/bin:$PATH"
 
 ## Bun (JS Package Manager) ##

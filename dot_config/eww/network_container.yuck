@@ -11,17 +11,17 @@
 (defwidget network_container []
     (box
         (box
-            :class "vpn"
+            :class "pill vpn"
             (vpn_widget)
         )
 
         (box
-            :class "wifi"
+            :class "pill wifi"
             (wifi_widget)
         )
 
         (box
-            :class "bluetooth"
+            :class "pill bluetooth"
             (bluetooth_widget)
         )
     )

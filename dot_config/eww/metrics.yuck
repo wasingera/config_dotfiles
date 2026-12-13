@@ -6,7 +6,7 @@
 
 (defwidget metrics []
     (box
-        :class "metrics"
+        :class "pill metrics"
         "CPU ${round(EWW_CPU.avg, 0)}% ${round(EWW_TEMPS.K10TEMP_TCTL, 0)}° | MEM ${round(EWW_RAM.used_mem_perc, 0)}% | GPU ${gpu.usage}% ${gpu.temp}°"
     )
 )

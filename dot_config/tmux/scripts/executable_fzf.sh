@@ -12,4 +12,8 @@ if [[ $text == \#* ]]; then
         --color "query:$text,prompt:$accent,pointer:$accent,marker:$accent,spinner:$accent"
         --color "info:$overlay1,header:$overlay1,separator:$surface0,scrollbar:$surface1,border:$surface1")
 fi
-exec fzf "${colours[@]}" --gutter ' ' --highlight-line "$@"
+# The highlighted row spans the window, without fzf's gutter column; older fzf
+# (as packaged on Ubuntu) lacks them and would refuse to start
+style=(--gutter ' ' --highlight-line)
+fzf "${style[@]}" --version >/dev/null 2>&1 || style=()
+exec fzf "${colours[@]}" "${style[@]}" "$@"

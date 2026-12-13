@@ -128,6 +128,26 @@ if [[ -d $HOME/models ]]; then
     export HF_HUB_CACHE="$HOME/models"
 fi
 
+## Claude Code: local models through ~/docker/llm_gateway when it's running ##
+# The gateway sends claude* models to Anthropic untouched (the claude.ai login
+# keeps working) and other models to llama-server. Without it, plain Claude Code.
+if (( $+commands[claude] )); then
+    #? claude [ARGS] - Claude Code; adds local models (/model qwen4-35b) when llm_gateway is up
+    function claude() {
+        if (( $+commands[curl] )) && curl -fsm 0.3 -o /dev/null http://127.0.0.1:4000/healthz 2>/dev/null; then
+            # Background tasks would otherwise run on the main model, which may be local
+            ANTHROPIC_BASE_URL=http://127.0.0.1:4000 \
+            ANTHROPIC_DEFAULT_HAIKU_MODEL=claude-haiku-5-5 \
+            ANTHROPIC_CUSTOM_MODEL_OPTION=qwen4-35b \
+            ANTHROPIC_CUSTOM_MODEL_OPTION_NAME="Qwen4 35B (local)" \
+            ANTHROPIC_CUSTOM_MODEL_OPTION_DESCRIPTION="llama-server on this machine" \
+                command claude "$@"
+        else
+            command claude "$@"
+        fi
+    }
+fi
+
 ## NVM Setup ##
 export NVM_DIR="$HOME/.nvm"
 [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"  # This loads nvm

@@ -200,6 +200,14 @@ hl.config({
     },
 })
 
+hl.config({
+    render = {
+        -- Don't switch the monitor to HDR for fullscreen HDR content: the mode change blanks the
+        -- screen for 5-10s each way.
+        cm_auto_hdr = 0,
+    },
+})
+
 
 ---------------
 ---- INPUT ----
